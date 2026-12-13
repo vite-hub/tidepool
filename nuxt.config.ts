@@ -1,6 +1,5 @@
 import { env } from 'vite-hub/env'
 import appEnv from './server/env.ts'
-import { CDN_CACHE } from './server/lib/hits-query.ts'
 
 // The host of this build. Vercel sets VERCEL, the Daemon image build and the Cloudflare deploy
 // script set VITEHUB_HOST, and Node is the default. Only the few lines below differ per host.
@@ -8,27 +7,21 @@ const hostName = (process.env.VITEHUB_HOST ?? process.env.NITRO_PRESET ?? (proce
 const host = hostName.startsWith('cloudflare') ? 'cloudflare' : hostName.startsWith('vercel') ? 'vercel' : 'node'
 
 // Vercel Hobby runs a cron job at most once a day, so every Schedule runs daily there.
-const vercelCron = { outbox: '0 1 * * *', mentions: '0 2 * * *', tranco: '0 3 * * *', 'nuxt-versions': '0 4 * * *' }
-
-// The read APIs tolerate a few seconds of staleness, so let the CDN absorb the repeat
-// traffic.
-const cdnCache = () => ({
-  headers: { 'cache-control': CDN_CACHE },
-})
+const vercelCron = { outbox: '0 1 * * *' }
+const description = 'Discover sites built with ViteHub and share your own project.'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
   devtools: { enabled: false },
   modules: ['@nuxt/image', 'vite-hub/nuxt', 'vite-doctor/nuxt'],
   vitehub: {
+    publicUrl: process.env.PUBLIC_URL,
     queue: true,
     channels: true,
-    // The management API (set-key, inspect, activity) in production, signed with a Console key.
-    connections: { management: true },
+    security: { headers: { 'Built-With': 'ViteHub' } },
     // On Vercel, Rate Limit counts in KV. Keep KV in the Postgres Database, so no Upstash.
     kv: host === 'vercel' ? { driver: 'database' } : true,
-    // Lets `vitehub daemon get --url` and the other operations reach a deployed app. Needs
-    // VITEHUB_CONSOLE_KEY_<NAME> on the host.
+    // Remote Daemon inspection needs VITEHUB_CONSOLE_KEY_<NAME> on the host.
     console: true,
     schedule: host === 'vercel' ? { cron: vercelCron } : true,
     // The app tables come from the hand-written SQL in server/databases/default/migrations, so the app has no Definition file.
@@ -63,22 +56,18 @@ export default defineNuxtConfig({
     },
   },
   routeRules: {
-    // Nothing here is meant to be indexed.
-    '/**': { headers: { 'x-robots-tag': 'noindex' } },
-    '/api/stats': cdnCache(),
-    '/api/recent': cdnCache(),
+    '/api/**': { headers: { 'x-robots-tag': 'noindex' } },
   },
   app: {
     head: {
-      title: 'tidepool',
+      title: 'vitehub.fyi',
       htmlAttrs: { lang: 'en' },
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'Nuxt sites detected on the Bluesky firehose' },
-        { name: 'robots', content: 'noindex' },
+        { name: 'description', content: description },
         { name: 'theme-color', content: '#0a0a0a' },
-        { property: 'og:title', content: 'tidepool' },
-        { property: 'og:description', content: 'Nuxt sites detected on the Bluesky firehose' },
+        { property: 'og:title', content: 'vitehub.fyi' },
+        { property: 'og:description', content: description },
         { property: 'og:type', content: 'website' },
         { name: 'twitter:card', content: 'summary' },
       ],
