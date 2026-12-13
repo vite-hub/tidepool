@@ -4,7 +4,7 @@ A searchable gallery of sites built with [ViteHub](https://vitehub.dev). Share a
 
 ![Gallery with example projects and locally seeded previews](.github/assets/dashboard.jpg)
 
-[Use this template](https://github.com/vite-hub/tidepool/generate) · [Deploy your gallery](docs/deploy.md) · [Review and moderation](docs/safety.md)
+[Use this template](https://github.com/vite-hub/vitehub-fyi/generate) · [Deploy your gallery](docs/deploy.md) · [Review and moderation](docs/safety.md)
 
 ## Share a site
 

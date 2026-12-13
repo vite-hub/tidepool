@@ -11,7 +11,7 @@ import { Dialog, DialogBackdrop, DialogContent, DialogTrigger } from '@ui-sdk/vu
         <img src="/favicon.svg" width="28" height="28" alt="">
         vitehub.fyi
       </NuxtLink>
-      <a class="template" href="https://github.com/vite-hub/tidepool/generate">
+      <a class="template" href="https://github.com/vite-hub/vitehub-fyi/generate">
         <CodeXml :size="17" /> Use template
       </a>
       <Dialog>

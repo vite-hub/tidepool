@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "repository": "github:vite-hub/tidepool",
+  "repository": "github:vite-hub/vitehub-fyi",
   "type": "module",
   "imports": {
     "#shared/*": "./shared/*.ts"
