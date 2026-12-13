@@ -10,11 +10,9 @@ mock.method(dns, 'lookup', (hostname: string, options: unknown, callback: (error
 })
 syncBuiltinESMExports()
 
-const { detectDomain } = await import('../../server/lib/scan/index.ts')
+const { readDeclaration } = await import('../../server/lib/scan/html.ts')
 
 test('a host whose DNS answer is private is stored as blocked', async () => {
-  const outcome = await detectDomain('intranet.example')
-  assert.equal(outcome.outcome, 'blocked')
-  assert.equal(outcome.blockSignal, 'egress-blocked')
-  assert.match(outcome.error ?? '', /10\.0\.0\.5/)
+  const outcome = await readDeclaration('intranet.example')
+  assert.equal(outcome, null)
 })

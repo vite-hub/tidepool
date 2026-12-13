@@ -4,7 +4,7 @@
 #   HYPERDRIVE_ID=<id> MIGRATE_DATABASE_URL=<postgres url> PUBLIC_URL=<worker url> scripts/deploy-cloudflare.sh
 #
 # The plain values below, and every other plain variable of .env.example set in this shell
-# (BLUESKY_HANDLE, DISCORD_TEST_GUILD_ID, VISION_MODEL, ...), go to the Worker `vars`
+# (FIREHOSE_ENABLED, VISION_MODEL, ...), go to the Worker `vars`
 # (`cloudflare.vars` in nuxt.config.ts).
 # Secrets are not here: set them once with `vitehub env push --host cloudflare --yes`.
 # `env push` needs a deployed Worker version, so the first deploy passes the secrets with
@@ -18,11 +18,10 @@ cd "$(dirname "$0")/.."
 
 : "${HYPERDRIVE_ID:?set HYPERDRIVE_ID}"
 : "${MIGRATE_DATABASE_URL:?set MIGRATE_DATABASE_URL}"
-: "${PUBLIC_URL:?set PUBLIC_URL, the https URL of the Worker}"
+: "${PUBLIC_URL:?set PUBLIC_URL, the https URL of the Worker, e.g. https://fyi.vitehub.dev}"
 
 export VITEHUB_HOST=cloudflare
 export PUBLIC_URL
-export BLOB_PUBLIC_URL=$PUBLIC_URL/_vitehub/blob
 export MAX_DETECTS_PER_HOUR=${MAX_DETECTS_PER_HOUR:-60}
 export MAX_FIREHOSE_DETECTS_PER_HOUR=${MAX_FIREHOSE_DETECTS_PER_HOUR:-40}
 export MAX_VISION_PER_DAY=${MAX_VISION_PER_DAY:-50}

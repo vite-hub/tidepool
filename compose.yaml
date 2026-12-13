@@ -12,7 +12,6 @@ services:
       VITEHUB_CONSOLE_KEY_CI: ${VITEHUB_CONSOLE_KEY_CI:-}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
       VITEHUB_PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
-      BLOB_PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}/_vitehub/blob
       # Set to 1 behind a reverse proxy or tunnel that sets the forwarded headers.
       VITEHUB_TRUST_PROXY: ${VITEHUB_TRUST_PROXY:-0}
       BROWSER_CDP_URL: http://browser:9222
@@ -27,18 +26,9 @@ services:
       FIREHOSE_ENABLED: ${FIREHOSE_ENABLED:-1}
       FIREHOSE_FLUSH_MS: ${FIREHOSE_FLUSH_MS:-2000}
       RESCAN_AFTER_MS: ${RESCAN_AFTER_MS:-}
-      REPLY_FRESHNESS_MS: ${REPLY_FRESHNESS_MS:-}
-      VERBOSE: ${VERBOSE:-0}
-      VITEHUB_CONNECTIONS_KEY: ${VITEHUB_CONNECTIONS_KEY:-}
-      BLUESKY_HANDLE: ${BLUESKY_HANDLE:-}
-      BLUESKY_REPLY_ALLOW_DIDS: ${BLUESKY_REPLY_ALLOW_DIDS:-}
-      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
-      DISCORD_TEST_GUILD_ID: ${DISCORD_TEST_GUILD_ID:-}
-      DISCORD_PUBLIC_KEY: ${DISCORD_PUBLIC_KEY:-}
-      DISCORD_APPLICATION_ID: ${DISCORD_APPLICATION_ID:-}
     ports:
       - '127.0.0.1:3000:3000'
-    # The Blob fs store: screenshots and og:images survive a recreated container.
+    # The Blob fs store: screenshots survive a recreated container.
     volumes:
       - blob:/app/.vitehub/data
     networks: [internet, cdp, data]

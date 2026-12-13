@@ -7,7 +7,7 @@ import capture from '../../server/browsers/capture.ts'
 import { isEgressBlocked } from '../../server/lib/scan/egress.ts'
 
 const PAGE = `<!doctype html><html><head><title>Fixture</title></head><body>
-<main><h1>Tidepool fixture</h1><p>A page with a late cookie banner.</p></main>
+<main><h1>Gallery fixture</h1><p>A page with a late cookie banner.</p></main>
 <script>setTimeout(() => {
   const banner = document.createElement('div')
   banner.id = 'cookie-banner'
@@ -30,7 +30,7 @@ test('the capture Definition returns a JPEG and the page text', { skip, timeout:
   const [error, shot] = await browser.run({ ...capture, network: 'any' }, { url })
   assert.equal(error, undefined)
   assert.deepEqual([...shot.image.subarray(0, 3)], [0xFF, 0xD8, 0xFF])
-  assert.match(shot.pageText, /Tidepool fixture/)
+  assert.match(shot.pageText, /Gallery fixture/)
   // The banner appears 100 ms after load, so this text shows that the capture waited for network idle.
   assert.match(shot.pageText, /We use cookies/)
 })

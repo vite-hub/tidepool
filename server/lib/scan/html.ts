@@ -1,125 +1,50 @@
-import { publicFetch } from 'vite-hub/runtime/fetch'
+import * as v from 'valibot'
 import { readBody } from 'vite-hub/runtime/body'
-import { detectFromHtml, type DetectionResult } from './detect.ts'
-import { detectBlock, type BlockSignal } from './block.ts'
-import { detectHosting, type HostingResult } from './hosting.ts'
-import { documentHeaders, type ProfileName } from './fetch-profile.ts'
+import { publicFetch } from 'vite-hub/runtime/fetch'
+import { config } from '../config.ts'
 import { decodeEntities } from './entities.ts'
+import { isEgressBlocked } from './egress.ts'
 
-export interface HtmlScanResult {
-  detection: DetectionResult
-  finalUrl: string
-  title: string | null
-  /** og:description or <meta name="description">, trimmed. */
-  description: string | null
-  /** og:image URL resolved against finalUrl, or null if none / unresolvable. */
-  ogImage: string | null
-  status: number
-  /** Bot-mitigation signal detected in the response, or null for a clean page. */
-  blockSignal: BlockSignal | null
-  /** Hosting platform + fronting CDN detected from response headers. */
-  hosting: HostingResult
-  /** Which header profile produced this result. 'browser' means the polite pass was
-   *  refused and we retried; downstream subresource fetches should match it. */
-  profile: ProfileName
-  html: string
-}
-
-/**
- * Returns the `content` attribute of the first <meta> tag whose `property` or `name`
- * matches `key` (case-insensitive). Accepts the `content` attribute on either side of
- * the key attribute. Returns null when no match.
- */
-export function extractMeta(html: string, key: string): string | null {
-  const k = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const content = `content\\s*=\\s*(?:"([^"]*)"|'([^']*)')`
-  const patterns = [
-    new RegExp(`<meta[^>]+(?:property|name)\\s*=\\s*["']${k}["'][^>]*\\s${content}`, 'i'),
-    new RegExp(`<meta[^>]+${content}[^>]*\\s(?:property|name)\\s*=\\s*["']${k}["']`, 'i'),
-  ]
-  for (const re of patterns) {
-    const match = html.match(re)
-    const m = (match?.[1] ?? match?.[2])?.trim()
-    if (m) return m
-  }
-  return null
-}
-
-function firstMeta(html: string, keys: string[]): string | null {
-  for (const k of keys) {
-    const v = extractMeta(html, k)
-    if (v) return v
-  }
-  return null
-}
-
-/**
- * Resolves a candidate URL against `baseUrl` and returns it only if it's http(s). Data
- * URLs and other schemes would inflate row size or break downstream consumers.
- */
-function resolveHttpUrl(raw: string, baseUrl: string): string | null {
+/** Only the project's own HTTPS homepage may declare its attribution. */
+export async function readDeclaration(domain: string): Promise<{ title: string | null, githubRepo: string | null } | null> {
   try {
-    const u = new URL(raw, baseUrl).toString()
-    return /^https?:/i.test(u) ? u : null
-  }
-  catch { return null }
-}
-
-const FETCH_TIMEOUT_MS = 15_000
-const MAX_BYTES = 2 * 1024 * 1024
-
-interface RawFetch {
-  res: Response
-  html: string
-}
-
-async function fetchDocument(url: string, profile: ProfileName): Promise<RawFetch> {
-  const res = await publicFetch(url, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    headers: documentHeaders(profile),
-  })
-  return { res, html: await readBody(res, { maxBytes: MAX_BYTES, truncate: true }) }
-}
-
-export async function scanHtml(url: string): Promise<HtmlScanResult> {
-  let profile: ProfileName = 'polite'
-  let { res, html } = await fetchDocument(url, profile)
-
-  // One retry as a browser when the polite pass is refused. If the retry is also
-  // blocked we keep its result: the block signal from a browser-shaped request is the
-  // more meaningful one to record.
-  if (detectBlock(res.status, res.headers, html)) {
-    profile = 'browser'
-    try {
-      ({ res, html } = await fetchDocument(url, profile))
+    const response = await publicFetch(`https://${domain}/`, {
+      redirect: 'manual',
+      headers: { accept: 'text/html', 'user-agent': `vitehub.fyi (+${config.publicUrl})` },
+      signal: AbortSignal.timeout(15_000),
+    })
+    if (!response.ok || response.headers.get('built-with') !== 'ViteHub'
+      || !/^text\/html(?:;|$)/i.test(response.headers.get('content-type') ?? '')) {
+      await response.body?.cancel()
+      return null
     }
-    catch {
-      profile = 'polite'
-    }
+    const html = await readBody(response, { maxBytes: 128 * 1024, truncate: true })
+    const title = html.match(/<title\b[^>]*>([^<]{1,300})<\/title>/i)?.[1]?.trim()
+    return { title: title ? decodeEntities(title) : null, githubRepo: await publicRepository(html, domain) }
   }
-
-  // og:title is the site's own framing; fall back to <title>. og:description likewise
-  // falls back to <meta name="description">. We prefer og:* because those values are
-  // explicitly chosen for social embeds.
-  const titleTag = html.match(/<title[^>]*>([^<]{0,300})<\/title>/i)?.[1]?.trim() ?? null
-  const titleRaw = firstMeta(html, ['og:title', 'twitter:title']) ?? titleTag
-  const title = titleRaw ? decodeEntities(titleRaw) : null
-  const descriptionRaw = firstMeta(html, ['og:description', 'twitter:description', 'description'])
-  const description = descriptionRaw ? decodeEntities(descriptionRaw) : null
-  const detection = detectFromHtml(html, res.headers)
-  const ogImageRaw = firstMeta(html, ['og:image:secure_url', 'og:image', 'twitter:image'])
-  const ogImage = ogImageRaw ? resolveHttpUrl(decodeEntities(ogImageRaw), res.url) : null
-
-  return {
-    detection,
-    finalUrl: res.url,
-    title,
-    description,
-    ogImage,
-    status: res.status,
-    blockSignal: detectBlock(res.status, res.headers, html),
-    hosting: detectHosting(res.headers),
-    profile,
-    html,
+  catch (error) {
+    if (isEgressBlocked(error)) return null
+    throw error
   }
+}
+
+const repository = v.object({ private: v.literal(false), homepage: v.string() })
+
+async function publicRepository(html: string, domain: string) {
+  const repo = html.match(/<a\b[^>]*?\shref=["']https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/?["']/i)?.[1]
+  if (!repo) return null
+  try {
+    const response = await publicFetch(`https://api.github.com/repos/${repo}`, {
+      headers: { 'user-agent': 'vitehub.fyi' },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(4000),
+    })
+    if (!response.ok) return null
+    const result = v.safeParse(repository, await response.json())
+    if (result.success && new URL(result.output.homepage).origin === `https://${domain}`) return repo
+  }
+  catch {
+    // A GitHub outage must not delay publication.
+  }
+  return null
 }

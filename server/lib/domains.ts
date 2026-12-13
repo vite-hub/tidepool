@@ -89,7 +89,8 @@ export function normaliseUrl(raw: string): NormalisedUrl | null {
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
 
-  const hostname = u.hostname.toLowerCase()
+  if (u.username || u.password || u.port) return null
+  const hostname = u.hostname.toLowerCase().replace(/\.$/, '')
   const parsed = parse(hostname)
   if (!parsed.domain || !parsed.isIcann) return null
 
@@ -100,25 +101,6 @@ export function normaliseUrl(raw: string): NormalisedUrl | null {
   }
 }
 
-/** Load-balancer / region noise to collapse into a single content host. */
-const NOISE_PATTERNS: Array<{ match: RegExp, canonical: string }> = [
-  { match: /^[a-z]{2}\d+web\.zoom\.us$/, canonical: 'zoom.us' },
-  { match: /^(staging|main|go)\.bsky\.app$/, canonical: 'bsky.app' },
-]
-
-/**
- * Canonical host for storage and display. Collapses `www.` and known noisy subdomain patterns;
- * leaves other subdomains alone so `support.zoom.us` and `marketplace.zoom.us` stay distinct.
- */
-export function canonicalDomain(hostname: string): string {
-  const lower = hostname.toLowerCase().trim()
-  for (const { match, canonical } of NOISE_PATTERNS) {
-    if (match.test(lower)) return canonical
-  }
-  if (lower.startsWith('www.')) return lower.slice(4)
-  return lower
-}
-
 export function shouldSkipDomain(domain: string): boolean {
   if (SKIP_DOMAINS.has(domain)) return true
   for (const skip of SKIP_DOMAINS) {
@@ -127,14 +109,14 @@ export function shouldSkipDomain(domain: string): boolean {
   return false
 }
 
-/** Canonical, skip-filtered, deduped domains of raw URLs. The firehose and a mention share it. */
+/** Keep the declared hostname intact, including a leading www. */
 export function domainsFromUrls(urls: string[]): Set<string> {
   const out = new Set<string>()
   for (const raw of urls) {
     const normalised = normaliseUrl(raw)
     if (!normalised) continue
     if (shouldSkipDomain(normalised.hostname) || shouldSkipDomain(normalised.registrable)) continue
-    out.add(canonicalDomain(normalised.hostname))
+    out.add(normalised.hostname)
   }
   return out
 }
