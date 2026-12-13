@@ -38,3 +38,5 @@ Open [localhost:3000](http://localhost:3000). A fresh database starts empty. The
 - Run `pnpm test`, `pnpm test:types`, `pnpm check:doctor` and `pnpm build`. The tests use in-memory Postgres and fixture posts. The Node browser tests need Chromium.
 
 This project started as Tidepool, a port of Daniel Roe’s [nuxt.fyi](https://github.com/danielroe/nuxt.fyi). Released under the [MIT License](LICENSE).
+
+The original Tidepool demos were hosted on [Cloudflare Workers](https://tidepool.vitehub.dev), [Vercel](https://tidepool-rouge.vercel.app), and [Docker](https://tidepool.onmax.me). For current gallery deployment instructions, see [the deployment guide](docs/deploy.md).
