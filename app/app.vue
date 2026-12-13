@@ -24,22 +24,7 @@ import { Dialog, DialogBackdrop, DialogContent, DialogTrigger } from '@ui-sdk/vu
       <div class="masthead">
         <h1>Built with ViteHub</h1>
         <p>A gallery of sites from the ViteHub community.</p>
-        <svg viewBox="0 0 312 112" fill="none" aria-hidden="true">
-          <defs>
-            <pattern id="screen" width="4" height="4" patternUnits="userSpaceOnUse">
-              <circle cx="2" cy="2" r="1.7" fill="currentColor" />
-            </pattern>
-          </defs>
-          <path d="M126 68a66 66 0 0 1 132 0z" fill="url(#screen)" />
-          <path
-            v-for="line in 7"
-            :key="line"
-            :transform="`translate(0 ${line * 6})`"
-            d="M0 64Q26 64 58 51T126 50T190 59T245 52T312 65"
-            :stroke-width="7 - line * 0.75"
-            stroke="currentColor"
-          />
-        </svg>
+        <img src="/sunset.svg" alt="" width="320" height="116">
       </div>
       <NuxtPage />
     </main>
@@ -80,12 +65,12 @@ main { flex: 1; }
 .masthead { position: relative; padding-block: 3.5rem 2.75rem; }
 .masthead h1 { font-size: clamp(2.1rem, 5vw, 3.65rem); line-height: 1.1; letter-spacing: -.062em; font-weight: 620; }
 .masthead p { margin-top: .75rem; color: var(--ui-text-toned); text-wrap: pretty; }
-.masthead svg { position: absolute; width: min(32%, 20rem); right: 0; bottom: 2.75rem; color: #ef4b1b; }
+.masthead img { position: absolute; width: min(32%, 20rem); height: auto; right: 0; bottom: 2.75rem; pointer-events: none; }
 footer { margin-top: 4rem; border-top: 1px solid var(--border); padding-block: 1rem; justify-content: space-between; }
 footer strong { font-weight: 550; color: var(--foreground); }
 @media (max-width: 42rem) {
   header { gap: .75rem; min-height: 4.5rem; }
-  .template svg, .masthead svg { display: none; }
+  .template svg, .masthead img { display: none; }
   .masthead { padding-block: 2.25rem 1.75rem; }
   .brand { font-size: 1.125rem; gap: .375rem; }
   .brand img { width: 23px; height: auto; }
