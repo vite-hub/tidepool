@@ -2,15 +2,15 @@
 
 Back to [README](../README.md).
 
-vitehub.fyi started as Tidepool, a port of Daniel Roe's [nuxt.fyi](https://github.com/danielroe/nuxt.fyi) to ViteHub. Tidepool read the Bluesky firehose, detected Nuxt sites, took screenshots, and showed them on a dashboard. The gallery keeps its firehose Daemon, Browser screenshots, moderation, submission Form, and deploy setup, and drops Nuxt detection and the statistics.
+vitehub.fyi started as a port of Daniel Roe's [nuxt.fyi](https://github.com/danielroe/nuxt.fyi) to ViteHub. The port read the Bluesky firehose, detected Nuxt sites, took screenshots, and showed them on a dashboard. The gallery keeps its firehose Daemon, Browser screenshots, moderation, submission Form, and deploy setup, and drops Nuxt detection and the statistics.
 
-The last Tidepool version is commit [`1a1ca3c`](https://github.com/vite-hub/vitehub-fyi/tree/1a1ca3c363af2230279d3cd92b1b0f91210bc00f). The links below point to it.
+The last version of the port is commit [`1a1ca3c`](https://github.com/vite-hub/vitehub-fyi/tree/1a1ca3c363af2230279d3cd92b1b0f91210bc00f). The links below point to it.
 
-## Tidepool compared to nuxt.fyi
+## The port compared to nuxt.fyi
 
-nuxt.fyi splits its work across a firehose daemon, a Nitro queue app, a Playwright container, cron auth routes, and ImageKit. In Tidepool, each job was one typed file, and ViteHub mapped it to the host backend on Cloudflare Workers, Vercel, or Docker.
+nuxt.fyi splits its work across a firehose daemon, a Nitro queue app, a Playwright container, cron auth routes, and ImageKit. In the port, each job was one typed file, and ViteHub mapped it to the host backend on Cloudflare Workers, Vercel, or Docker.
 
-| Job | nuxt.fyi | Tidepool on ViteHub |
+| Job | nuxt.fyi | Port on ViteHub |
 | --- | --- | --- |
 | Firehose | Production-only Vercel Daemon | [`server/daemons/firehose.ts`](https://github.com/vite-hub/vitehub-fyi/blob/1a1ca3c363af2230279d3cd92b1b0f91210bc00f/server/daemons/firehose.ts) through the Bluesky [Channel](https://vitehub.dev/docs/channels) |
 | [Queues](https://vitehub.dev/docs/queue) | Nitro app using `vercel.functionRules` | [`server/queues/`](https://github.com/vite-hub/vitehub-fyi/tree/1a1ca3c363af2230279d3cd92b1b0f91210bc00f/server/queues): `detect`, `capture`, `notify`, `reply` |

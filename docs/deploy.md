@@ -15,7 +15,7 @@ Use [the environment example](../.env.example) for defaults. Keep secrets in the
 PUBLIC_URL=https://fyi.vitehub.dev scripts/deploy-cloudflare.sh
 ```
 
-The [script](../scripts/deploy-cloudflare.sh) applies migrations during the build and deploys the generated Wrangler configuration. ViteHub derives the custom domain from `PUBLIC_URL` and the Worker name from the package name. The new name is `vitehub-fyi`. Resources and secrets belonging to the former Tidepool Worker do not automatically follow a name change. Check the generated bindings and commit any new Durable Object migration tags in `vitehub.lock.json` before release.
+The [script](../scripts/deploy-cloudflare.sh) applies migrations during the build and deploys the generated Wrangler configuration. ViteHub derives the custom domain from `PUBLIC_URL` and the Worker name from the package name. The new name is `vitehub-fyi`. Resources and secrets belonging to the former Worker do not automatically follow a name change. Check the generated bindings and commit any new Durable Object migration tags in `vitehub.lock.json` before release.
 
 The script enables the feed by default with a ten-second batch interval. Set `FIREHOSE_ENABLED=0` for a deployment without ingestion. The outbox schedule runs every five minutes.
 

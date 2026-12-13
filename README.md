@@ -44,4 +44,4 @@ Open [localhost:3000](http://localhost:3000). A fresh database starts empty. The
 
 ## Credits
 
-vitehub.fyi grew out of Tidepool, a port of Daniel Roe’s [nuxt.fyi](https://github.com/danielroe/nuxt.fyi) to ViteHub. [docs/history.md](docs/history.md) shows how that port compared to nuxt.fyi. Released under the [MIT License](LICENSE).
+vitehub.fyi started as a port of Daniel Roe’s [nuxt.fyi](https://github.com/danielroe/nuxt.fyi) to ViteHub. [docs/history.md](docs/history.md) shows how the port compared to nuxt.fyi. Released under the [MIT License](LICENSE).
