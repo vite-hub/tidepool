@@ -8,8 +8,6 @@ export const config = {
   get firehoseFlushMs() { return env().firehoseFlushMs },
   get firehoseEnabled() { return env().firehoseEnabled },
   get rescanAfterMs() { return env().rescanAfterMs },
-  get replyFreshnessMs() { return env().replyFreshnessMs },
-  get verbose() { return env().verbose },
   get maxDetectsPerHour() { return env().maxDetectsPerHour },
   get maxFirehoseDetectsPerHour() { return env().maxFirehoseDetectsPerHour },
   get maxVisionPerDay() { return env().maxVisionPerDay },
@@ -18,11 +16,4 @@ export const config = {
   get visionEnabled() { return env().aiGatewayApiKey !== undefined },
   get visionModel() { return env().visionModel },
   get publicUrl() { return env().publicUrl.replace(/\/$/, '') },
-  discord: {
-    get guildId() { return env().discordGuildId },
-  },
-  bluesky: {
-    get handle() { return env().blueskyHandle },
-    get replyAllowDids() { return env().blueskyReplyAllowDids },
-  },
 }

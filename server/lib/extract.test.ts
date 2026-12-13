@@ -8,7 +8,6 @@ test('extracts URLs from facet link features', () => {
     facets: [
       {
         features: [{ $type: 'app.bsky.richtext.facet#link', uri: 'https://nuxt.com' }],
-        index: { byteStart: 0, byteEnd: 1 },
       },
     ],
   })
@@ -17,7 +16,7 @@ test('extracts URLs from facet link features', () => {
 
 test('extracts external embed URI', () => {
   const urls = extractUrls({
-    embed: { $type: 'app.bsky.embed.external', external: { uri: 'https://example.com/post' } },
+    embed: { external: { uri: 'https://example.com/post' } },
   })
   assert.deepEqual(urls, ['https://example.com/post'])
 })
@@ -27,17 +26,16 @@ test('falls back to URL regex when no facets', () => {
   assert.deepEqual(urls.sort(), ['http://foo.bar/baz', 'https://nuxt.com'])
 })
 
-test('prefers facets over regex when both present', () => {
+test('keeps plain links alongside facets when both are present', () => {
   const urls = extractUrls({
     text: 'see https://noise.example',
     facets: [
       {
         features: [{ $type: 'app.bsky.richtext.facet#link', uri: 'https://real.example' }],
-        index: { byteStart: 0, byteEnd: 1 },
       },
     ],
   })
-  assert.deepEqual(urls, ['https://real.example'])
+  assert.deepEqual(urls, ['https://real.example', 'https://noise.example'])
 })
 
 test('returns empty for undefined record', () => {
