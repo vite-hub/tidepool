@@ -10,7 +10,6 @@ process.env.AI_GATEWAY_API_KEY = 'test'
 
 const hub = setupViteHubTest()
 
-const { captureForDomain } = await import('./index.ts')
 const { captureScreenshot } = await import('./screenshot.ts')
 
 const SHOT = { image: new Uint8Array([0xFF, 0xD8, 0xFF]), pageText: 'Docs' }
@@ -23,23 +22,16 @@ beforeEach(async () => {
   setVisionVerdict(VERDICT)
 })
 
-test('a capture without a verdict throws and stores neither image', async () => {
-  const originalFetch = globalThis.fetch
-  globalThis.fetch = (async () => new Response(null, { status: 200, headers: { 'content-type': 'image/png' } })) as typeof fetch
+test('a capture without a verdict throws and stores nothing', async () => {
   setVisionVerdict(null)
-  try {
-    await assert.rejects(captureForDomain('example.com', 'https://example.com/', 'https://example.com/og.png'), /no verdict/)
-    const [, listed] = await blob.list()
-    assert.deepEqual(listed?.items, [])
-  }
-  finally {
-    globalThis.fetch = originalFetch
-  }
+  await assert.rejects(captureScreenshot('https://example.com/', 'example.com'), /no verdict/)
+  const [, listed] = await blob.list()
+  assert.deepEqual(listed?.items, [])
 })
 
 test('a capture with a verdict stores the screenshot in Blob', async () => {
   const shot = await captureScreenshot('https://example.com/', 'example.com')
-  assert.match(shot?.imageKey ?? '', /^screenshots\/example\.com\/\d+\.jpg$/)
+  assert.match(shot?.imageKey ?? '', /^screenshots\/example\.com\/[a-f0-9-]+\.jpg$/)
   const [, file] = await blob.get(shot!.imageKey!)
   assert.deepEqual(new Uint8Array(await file!.arrayBuffer()), SHOT.image)
 })
@@ -80,31 +72,3 @@ test('submitted scans use only their share of the vision budget, and a spent bud
     delete process.env.MAX_SUBMIT_VISION_PER_DAY
   }
 })
-
-async function withOgImage(run: () => Promise<void>): Promise<void> {
-  const originalFetch = globalThis.fetch
-  globalThis.fetch = (async () => new Response(new Uint8Array([0x89, 0x50, 0x4E, 0x47]), { headers: { 'content-type': 'image/png' } })) as typeof fetch
-  try {
-    await run()
-  }
-  finally {
-    globalThis.fetch = originalFetch
-  }
-}
-
-async function visionCallsToday(): Promise<number> {
-  return (await db.one<{ used: number }>(`SELECT used FROM budgets WHERE name = 'vision'`))?.used ?? 0
-}
-
-test('the og:image is stored only after the vision model read it too', () => withOgImage(async () => {
-  const outcome = await captureForDomain('example.com', 'https://example.com/', 'https://example.com/og.png')
-  assert.match(outcome.ogImageKey ?? '', /^og-images\/example\.com\/\d+\.png$/)
-  assert.equal(await visionCallsToday(), 2)
-}))
-
-test('an og:image with an nsfw verdict is not stored', () => withOgImage(async () => {
-  setVisionVerdict({ ...VERDICT, safety: 'nsfw' })
-  const outcome = await captureForDomain('example.com', 'https://example.com/', 'https://example.com/og.png')
-  assert.ok(outcome.screenshotKey)
-  assert.equal(outcome.ogImageKey, null)
-}))

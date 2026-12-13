@@ -77,7 +77,8 @@ export async function captureScreenshot(url: string, domain: string, options: Ca
   }
   const { result: vision } = await analyseImageDetailed(config.visionModel, shot.image, 'image/jpeg', { url, domain, kind: 'screenshot', pageText: shot.pageText })
   if (!vision) throw new Error('vision: no verdict, screenshot not stored')
-  const imageKey = `screenshots/${blobSegment(domain)}/${Date.now()}.jpg`
+  if (vision.safety !== 'safe' || vision.capture !== 'ok') return null
+  const imageKey = `screenshots/${blobSegment(domain)}/${crypto.randomUUID()}.jpg`
   const [blobError] = await blob.put(imageKey, shot.image, { contentType: 'image/jpeg' })
   if (blobError) throw blobError
   return { imageKey, capturedAt: Date.now(), vision, blocked: false, error: null }

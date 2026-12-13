@@ -21,7 +21,7 @@ export default defineBrowser({
   // sidecar checks every connection too, and a local Chromium gets the per-connection checks.
   network: { access: 'public', enforce: 'requests' },
   viewport: { width: 1280, height: 800 },
-  userAgent: 'Mozilla/5.0 (compatible; Tidepool/0.1)',
+  userAgent: 'Mozilla/5.0 (compatible; vitehub.fyi)',
   run: async (input: { url: string }, { browser }) => {
     const [openError, session] = await browser.open()
     if (openError) throw openError

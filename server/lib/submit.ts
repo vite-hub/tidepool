@@ -1,20 +1,9 @@
+import { useQueue } from 'vite-hub/queue'
 import * as v from 'valibot'
 import { config } from './config.ts'
-import { canonicalDomain, normaliseUrl, shouldSkipDomain } from './domains.ts'
-import { publishBudgetedDetect } from './pipeline/firehose.ts'
-import type { Publisher } from './pipeline/index.ts'
-import type { ScanRow } from './store.ts'
-
-export interface SubmitDeps {
-  /** Publishes the detection when the domain needs a scan. */
-  publish: Publisher
-  /** Looks up an existing scan so recently-scanned domains skip the queue. */
-  getScan: (domain: string) => Promise<ScanRow | undefined>
-  /** Tracks the submission in the `domains` table so it shows up on /recent. */
-  recordDomainSeen: (domain: string) => Promise<void>
-  /** Defaults to Date.now. */
-  now?: () => number
-}
+import { db } from './db/vitehub.ts'
+import { normaliseUrl, shouldSkipDomain } from './domains.ts'
+import { claimBudget } from './store.ts'
 
 export type SubmitResult = {
   domain: string
@@ -37,7 +26,7 @@ export const SubmitSchema = v.object({
         addIssue({ message: 'invalid url' })
         return NEVER
       }
-      const domain = canonicalDomain(normalised.hostname)
+      const domain = normalised.hostname
       if (shouldSkipDomain(domain) || shouldSkipDomain(normalised.registrable)) {
         addIssue({ message: 'domain is on the global skip list' })
         return NEVER
@@ -47,31 +36,49 @@ export const SubmitSchema = v.object({
   ),
 })
 
-/**
- * Accepts a bare domain or a URL and returns its canonical domain, with the same checks as
- * a submission. Throws for an IP address, localhost, or a domain on the skip list.
- */
-export function toDomain(input: string): string {
-  return v.parse(SubmitSchema, { url: input }).url
+export interface Submission {
+  domain: string
+  submittedAt: number
+  source: 'bluesky' | 'form'
 }
 
-/**
- * Records the sighting of a submitted domain and publishes detection unless the stored
- * scan is recent and did not error. The detection counts against `MAX_DETECTS_PER_HOUR`, and
- * may use the slots that `MAX_FIREHOSE_DETECTS_PER_HOUR` keeps from the firehose.
- */
-export async function queueSubmit(domain: string, deps: SubmitDeps): Promise<SubmitResult> {
-  await deps.recordDomainSeen(domain)
+const HOUR = 60 * 60 * 1000
 
-  const existing = await deps.getScan(domain)
-  const now = deps.now?.() ?? Date.now()
-  // An errored scan says nothing about the site, so it does not hold a new submission back.
-  // Its key names that scan, so the queue does not drop the retry as a repeat of the first.
-  const errored = existing?.outcome === 'error'
-  if (existing && !errored && now - existing.scanned_at < config.rescanAfterMs) {
-    return { domain, status: 'recently-scanned', scannedAt: existing.scanned_at }
-  }
+/** Record the project, spend a slot and enqueue its review in the same transaction. */
+export function queueProject(domain: string, source: Submission['source']): Promise<SubmitResult> {
+  const submittedAt = Date.now()
+  const limit = source === 'form'
+    ? config.maxDetectsPerHour
+    : Math.min(config.maxDetectsPerHour, config.maxFirehoseDetectsPerHour)
 
-  const queued = await publishBudgetedDetect(deps.publish, { domain, reason: 'submit' }, now, errored ? existing.scanned_at : undefined)
-  return { domain, status: queued ? 'queued' : 'busy', scannedAt: null }
+  return db.transaction(async (tx) => {
+    const current = await tx.one<{ submitted_at: number, status: string }>(
+      'SELECT submitted_at::float8, status FROM fyi_projects WHERE domain = $1 FOR UPDATE', [domain],
+    )
+    if (current?.status === 'listed' && current.submitted_at > submittedAt - config.rescanAfterMs) {
+      return { domain, status: 'recently-scanned', scannedAt: current.submitted_at }
+    }
+    const queued = { domain, status: 'queued', scannedAt: null } as const
+    // A worker can take up to 20 minutes to finish its retries. Also limit rejected submissions.
+    if (current && current.status !== 'listed' && current.submitted_at > submittedAt - HOUR) return queued
+    if (!await claimBudget('review', limit, HOUR, submittedAt, tx)) {
+      return { domain, status: 'busy', scannedAt: null }
+    }
+
+    // Only the first of two concurrent initial submissions owns the row.
+    const claimed = await tx.one(`
+      INSERT INTO fyi_projects (domain, submitted_at, status) VALUES ($1, $2, 'pending')
+      ON CONFLICT (domain) DO UPDATE SET submitted_at = excluded.submitted_at, status = 'pending'
+      WHERE fyi_projects.submitted_at = $3
+      RETURNING domain
+    `, [domain, submittedAt, current?.submitted_at ?? null])
+    if (claimed) {
+      const [error] = await useQueue('review').send({ domain, submittedAt, source }, {
+        transaction: tx.queueTransaction,
+        idempotencyKey: `review:${domain}:${submittedAt}`,
+      })
+      if (error) throw error
+    }
+    return queued
+  })
 }
