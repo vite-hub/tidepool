@@ -44,4 +44,6 @@ Open [localhost:3000](http://localhost:3000). A fresh database starts empty. The
 
 ## Credits
 
-vitehub.fyi started as a port of Daniel Roe’s [nuxt.fyi](https://github.com/danielroe/nuxt.fyi) to ViteHub. [docs/history.md](docs/history.md) shows how the port compared to nuxt.fyi. Released under the [MIT License](LICENSE).
+vitehub.fyi started as Tidepool, a port of Daniel Roe’s [nuxt.fyi](https://github.com/danielroe/nuxt.fyi) to ViteHub. [docs/history.md](docs/history.md) shows how the port compared to nuxt.fyi. Released under the [MIT License](LICENSE).
+
+The original Tidepool demos were hosted on [Cloudflare Workers](https://tidepool.vitehub.dev), [Vercel](https://tidepool-rouge.vercel.app), and [Docker](https://tidepool.onmax.me). For current gallery deployment instructions, see [the deployment guide](docs/deploy.md).
