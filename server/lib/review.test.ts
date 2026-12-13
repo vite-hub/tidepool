@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
 import * as v from 'valibot'
 import { setupViteHubTest } from 'vite-hub/test'
+import { useQueue } from 'vite-hub/queue'
 import { blob } from 'vite-hub/blob'
 import { setVisionVerdict } from '../../test/vision-model.ts'
 import { db } from './db/vitehub.ts'
 import { announcedProjects } from './extract.ts'
 import { queryHits } from './hits-query.ts'
-import { previewProject, reviewProject } from './review.ts'
-import { queueProject, SubmitSchema } from './submit.ts'
+import { previewProject, reviewProject as review } from './review.ts'
+import { queueProject as enqueue, SubmitSchema, type Submission, type publishSubmission } from './submit.ts'
 
 const hub = setupViteHubTest()
 const realFetch = globalThis.fetch
@@ -16,6 +17,15 @@ const page = { page: 1, q: '', sort: 'latest' } as const
 const verdict = { safety: 'safe', capture: 'ok', category: 'docs', altText: 'A docs page' }
 const submission = v.object({ domain: v.string(), submittedAt: v.number(), source: v.picklist(['form', 'bluesky']) })
 const job = (index: number) => v.parse(submission, hub.jobs[index]?.payload)
+
+// The in-memory Queue records sends, but has no Database outbox. Check the transaction here.
+const dispatch: typeof publishSubmission = async (queue, payload, transaction) => {
+  assert.ok(transaction)
+  const [error] = await useQueue(queue).send(payload)
+  if (error) throw error
+}
+const queueProject = (domain: string, source: Submission['source']) => enqueue(domain, source, dispatch)
+const reviewProject = (payload: Submission) => review(payload, dispatch)
 
 beforeEach(async () => {
   await hub.reset()
@@ -102,4 +112,10 @@ test('the Bluesky budget leaves room for the submit form', async () => {
   assert.equal((await queueProject('two.com', 'form')).status, 'queued')
   assert.equal((await queueProject('three.com', 'form')).status, 'busy')
   assert.equal(hub.jobs.length, 2)
+})
+
+test('a failed dispatch rolls the submission and its budget back together', async () => {
+  await assert.rejects(enqueue('example.com', 'form', async () => { throw new Error('unavailable') }), /unavailable/)
+  assert.equal(await db.one('SELECT 1 FROM fyi_projects'), undefined)
+  assert.equal(await db.one('SELECT 1 FROM budgets'), undefined)
 })

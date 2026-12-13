@@ -1,9 +1,9 @@
-import { useQueue, type QueueRetries } from 'vite-hub/queue'
+import type { QueueRetries } from 'vite-hub/queue'
 import { config } from './config.ts'
 import { db } from './db/vitehub.ts'
 import { readDeclaration } from './scan/html.ts'
 import { captureScreenshot, deleteImage } from './scan/screenshot.ts'
-import type { Submission } from './submit.ts'
+import { publishSubmission, type Submission } from './submit.ts'
 
 export const retries = { limit: 9, delay: '5s', backoff: 'exponential', maxDelay: '5m' } as const satisfies QueueRetries
 
@@ -15,7 +15,7 @@ async function current({ domain, submittedAt }: Submission, status: 'pending' | 
 }
 
 /** An unmoderated template can list the domain alone. Images and titles require a safe verdict. */
-export async function reviewProject(submission: Submission): Promise<void> {
+export async function reviewProject(submission: Submission, publish = publishSubmission): Promise<void> {
   const existing = await current(submission, 'pending')
   if (!existing) return
 
@@ -27,13 +27,7 @@ export async function reviewProject(submission: Submission): Promise<void> {
       UPDATE fyi_projects SET status = $3, title = $4, screenshot_key = NULL, site_category = NULL, alt_text = NULL
       WHERE domain = $1 AND submitted_at = $2 AND status = 'pending' RETURNING domain
     `, [domain, submittedAt, status, status === 'preview' ? declaration?.title : null])
-    if (row && status === 'preview') {
-      const [error] = await useQueue('preview').send(submission, {
-        transaction: tx.queueTransaction,
-        idempotencyKey: `preview:${domain}:${submittedAt}`,
-      })
-      if (error) throw error
-    }
+    if (row && status === 'preview') await publish('preview', submission, tx.queueTransaction)
     return row
   })
   if (updated && existing.screenshot_key) await deleteImage(existing.screenshot_key)
@@ -47,6 +41,6 @@ export async function previewProject(submission: Submission): Promise<void> {
     UPDATE fyi_projects SET status = $3, screenshot_key = $4, site_category = $5, alt_text = $6
     WHERE domain = $1 AND submitted_at = $2 AND status = 'preview' RETURNING domain
   `, [domain, submittedAt, shot?.imageKey ? 'listed' : 'rejected', shot?.imageKey ?? null,
-    shot?.vision?.category ?? null, shot?.vision?.altText ?? null])
+    shot?.vision.category ?? null, shot?.vision.altText ?? null])
   if (!row && shot?.imageKey) await deleteImage(shot.imageKey)
 }

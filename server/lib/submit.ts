@@ -1,4 +1,4 @@
-import { useQueue } from 'vite-hub/queue'
+import { useQueue, type QueueTransaction } from 'vite-hub/queue'
 import * as v from 'valibot'
 import { config } from './config.ts'
 import { db } from './db/vitehub.ts'
@@ -42,10 +42,18 @@ export interface Submission {
   source: 'bluesky' | 'form'
 }
 
+export async function publishSubmission(queue: 'review' | 'preview', submission: Submission, transaction: QueueTransaction | undefined) {
+  const [error] = await useQueue(queue).send(submission, {
+    transaction,
+    idempotencyKey: `${queue}:${submission.domain}:${submission.submittedAt}`,
+  })
+  if (error) throw error
+}
+
 const HOUR = 60 * 60 * 1000
 
 /** Record the project, spend a slot and enqueue its review in the same transaction. */
-export function queueProject(domain: string, source: Submission['source']): Promise<SubmitResult> {
+export function queueProject(domain: string, source: Submission['source'], publish = publishSubmission): Promise<SubmitResult> {
   const submittedAt = Date.now()
   const limit = source === 'form'
     ? config.maxDetectsPerHour
@@ -72,13 +80,7 @@ export function queueProject(domain: string, source: Submission['source']): Prom
       WHERE fyi_projects.submitted_at = $3
       RETURNING domain
     `, [domain, submittedAt, current?.submitted_at ?? null])
-    if (claimed) {
-      const [error] = await useQueue('review').send({ domain, submittedAt, source }, {
-        transaction: tx.queueTransaction,
-        idempotencyKey: `review:${domain}:${submittedAt}`,
-      })
-      if (error) throw error
-    }
+    if (claimed) await publish('review', { domain, submittedAt, source }, tx.queueTransaction)
     return queued
   })
 }

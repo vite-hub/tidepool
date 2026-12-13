@@ -6,29 +6,23 @@ import { claimBudget, releaseBudget } from '../store.ts'
 import { analyseImageDetailed, type VisionResult } from '../vision/vision.ts'
 import { isEgressBlocked } from './egress.ts'
 
-export interface ScreenshotResult {
-  /** The Blob key of the JPEG. Null when the Browser egress policy refused the page. */
-  imageKey: string | null
-  capturedAt: number
-  /** The vision model's verdict. A stored screenshot always has one. */
-  vision: VisionResult | null
-  /** The Browser `network: 'public'` policy refused the page or one of its redirects. */
-  blocked: boolean
-  error: string | null
+interface ScreenshotResult {
+  imageKey: string
+  vision: VisionResult
 }
 
 /** The domain as one Blob path segment. */
-export function blobSegment(domain: string): string {
+function blobSegment(domain: string): string {
   return domain.replace(/[^a-z0-9.-]/gi, '_')
 }
 
-/** Deletes a screenshot or og:image that no scan row points to. A failure only leaves an orphan, so it is logged. */
+/** Deletes a screenshot that no project points to. A failure only leaves an orphan, so it is logged. */
 export async function deleteImage(key: string): Promise<void> {
   const [error] = await blob.delete(key)
   if (error) log.warn(`[capture] could not delete ${key}: ${error.message}`)
 }
 
-export interface CaptureOptions {
+interface CaptureOptions {
   /** The scan came from the public submit form. */
   submitted?: boolean
 }
@@ -40,7 +34,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
  * needs room in `MAX_SUBMIT_VISION_PER_DAY`, so the form cannot use the whole budget. Throws when
  * the budget is spent. Returns a function that gives the claim back, for a call that did not run.
  */
-export async function claimVision(submitted: boolean): Promise<() => Promise<void>> {
+async function claimVision(submitted: boolean): Promise<() => Promise<void>> {
   const now = Date.now()
   if (submitted && !await claimBudget('vision-submit', config.maxSubmitVisionPerDay, DAY_MS, now)) {
     throw new Error('vision: the submit share of today\'s budget is spent')
@@ -57,7 +51,7 @@ export async function claimVision(submitted: boolean): Promise<() => Promise<voi
 
 /**
  * Runs the `capture` Browser Definition, reads the JPEG with the vision model, and stores it
- * in Blob as `screenshots/<domain>/<time>.jpg` only when the model gave a verdict. Each capture
+ * in Blob as `screenshots/<domain>/<id>.jpg` only for safe, usable previews. Each capture
  * has its own key, so a slow capture cannot overwrite the image of a newer one. A screenshot that
  * no moderation read is never stored, so it can never be served.
  *
@@ -72,7 +66,7 @@ export async function captureScreenshot(url: string, domain: string, options: Ca
   if (browserError) {
     await release()
     const message = browserError.cause instanceof Error ? `${browserError.message}: ${browserError.cause.message}` : browserError.message
-    if (isEgressBlocked(browserError)) return { imageKey: null, capturedAt: Date.now(), vision: null, blocked: true, error: message }
+    if (isEgressBlocked(browserError)) return null
     throw new Error(`browser: ${message}`, { cause: browserError })
   }
   const { result: vision } = await analyseImageDetailed(config.visionModel, shot.image, 'image/jpeg', { url, domain, kind: 'screenshot', pageText: shot.pageText })
@@ -81,5 +75,5 @@ export async function captureScreenshot(url: string, domain: string, options: Ca
   const imageKey = `screenshots/${blobSegment(domain)}/${crypto.randomUUID()}.jpg`
   const [blobError] = await blob.put(imageKey, shot.image, { contentType: 'image/jpeg' })
   if (blobError) throw blobError
-  return { imageKey, capturedAt: Date.now(), vision, blocked: false, error: null }
+  return { imageKey, vision }
 }

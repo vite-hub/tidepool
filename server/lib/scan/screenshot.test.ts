@@ -32,7 +32,7 @@ test('a capture without a verdict throws and stores nothing', async () => {
 test('a capture with a verdict stores the screenshot in Blob', async () => {
   const shot = await captureScreenshot('https://example.com/', 'example.com')
   assert.match(shot?.imageKey ?? '', /^screenshots\/example\.com\/[a-f0-9-]+\.jpg$/)
-  const [, file] = await blob.get(shot!.imageKey!)
+  const [, file] = await blob.get(shot!.imageKey)
   assert.deepEqual(new Uint8Array(await file!.arrayBuffer()), SHOT.image)
 })
 
