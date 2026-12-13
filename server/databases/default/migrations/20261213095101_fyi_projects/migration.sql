@@ -1,4 +1,4 @@
--- Keep the data from the earlier app for rollback. Only explicit submissions enter this gallery.
+-- Keep the original Tidepool data for rollback. Only explicit submissions enter this gallery.
 CREATE TABLE fyi_projects (
   domain         text PRIMARY KEY,
   submitted_at   bigint NOT NULL,
