@@ -1,118 +1,98 @@
 <script setup lang="ts">
-import type { RouteLocationRaw } from 'vue-router'
-
-const home: RouteLocationRaw = { name: 'index' }
-const hitsList: RouteLocationRaw = { name: 'hits-list', params: {} }
-const recent: RouteLocationRaw = { name: 'recent', params: {} }
-
-// Apply the user's image preference as an `image-mode-*` class on <html> before any
-// other JS runs.
-onPrehydrate(() => {
-  try {
-    const stored = localStorage.getItem('tidepool:image-mode')
-    if (stored === 'screenshot' || stored === 'og') {
-      document.documentElement.classList.add('image-mode-' + stored)
-    }
-  }
-  catch { /* localStorage unavailable: leave default (auto) */ }
-})
-
-const mainRef = useTemplateRef<HTMLElement>('main')
-const router = useRouter()
-
-router.afterEach((to, from) => {
-  if (to.path === from.path) return
-  nextTick(() => {
-    const el = mainRef.value
-    if (!el) return
-    el.focus({ preventScroll: false })
-  })
-})
+import { ArrowUpRight, CodeXml, Plus } from '@lucide/vue'
+import { Dialog, DialogBackdrop, DialogContent, DialogTrigger } from '@ui-sdk/vue/dialog'
 </script>
 
 <template>
-  <div class="layout">
-    <a href="#main" class="skip-link">Skip to main content</a>
-    <header class="site-header">
-      <NuxtLink :to="home" class="site-title">tidepool</NuxtLink>
-      <nav aria-label="Primary">
-        <NuxtLink :to="hitsList">nuxt sites</NuxtLink>
-        <NuxtLink :to="recent">recent domains</NuxtLink>
-      </nav>
-      <ImageModePicker />
+  <div class="shell">
+    <a class="skip" href="#sites">Skip to sites</a>
+    <header>
+      <NuxtLink class="brand" to="/" aria-label="vitehub.fyi home">
+        <img src="/favicon.svg" width="28" height="28" alt="">
+        vitehub.fyi
+      </NuxtLink>
+      <a class="template" href="https://github.com/vite-hub/tidepool/generate">
+        <CodeXml :size="17" /> Use template
+      </a>
+      <Dialog>
+        <DialogTrigger data-variant="solid"><Plus :size="16" /> Add site</DialogTrigger>
+        <DialogBackdrop />
+        <DialogContent><SubmitForm /></DialogContent>
+      </Dialog>
     </header>
-    <main id="main" ref="main" tabindex="-1">
-      <NuxtPage :page-key="route => String(route.name)" />
+    <main>
+      <div class="masthead">
+        <h1>Built with ViteHub</h1>
+        <p>A gallery of sites from the ViteHub community.</p>
+        <svg viewBox="0 0 312 112" fill="none" aria-hidden="true">
+          <defs>
+            <pattern id="screen" width="4" height="4" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.7" fill="currentColor" />
+            </pattern>
+          </defs>
+          <path d="M126 68a66 66 0 0 1 132 0z" fill="url(#screen)" />
+          <path
+            v-for="line in 7"
+            :key="line"
+            :transform="`translate(0 ${line * 6})`"
+            d="M0 64Q26 64 58 51T126 50T190 59T245 52T312 65"
+            :stroke-width="7 - line * 0.75"
+            stroke="currentColor"
+          />
+        </svg>
+      </div>
+      <NuxtPage />
     </main>
     <footer>
-      <span class="tagline">watches public sites and notes which ones are built in nuxt.</span>
+      <span>Share your site on Bluesky with <strong>#BuiltWithViteHub</strong></span>
+      <a href="https://vitehub.dev">ViteHub <ArrowUpRight :size="16" /></a>
     </footer>
   </div>
 </template>
 
 <style>
-:root {
-  --bg: #0a0a0a;
-  --fg: #e5e5e5;
-  /* #b3b3b3 on #0a0a0a is ~9.7:1, comfortably above the 4.5:1 floor when used for
-     small text (0.8rem-0.85rem) in cards, tags, and footer credits. */
-  --muted: #b3b3b3;
-  /* #444 on #0a0a0a is ~3.1:1, meeting the 3:1 UI-element rule for pill borders,
-     card outlines, and table dividers. */
-  --border: #444;
-  --accent: #00dc82;
-  --accent-dim: rgba(0, 220, 130, 0.18);
-  --link: #7cdfff;
-  --focus-ring: #ffd54d;
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-}
+@layer theme, base, kit, comark, components, utilities;
+@import '@fontsource-variable/geist/index.css';
+@import '@vite-hub/kit/styles/tokens.css';
+@import '@vite-hub/kit/styles/default.css' layer(kit);
+@import '@vite-hub/ui/styles.css';
+
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); }
-.layout { max-width: 1100px; margin: 0 auto; padding: 1rem; min-height: 100vh; display: flex; flex-direction: column; }
-.skip-link { position: absolute; top: -100px; left: 0.5rem; background: var(--bg); color: var(--fg); border: 2px solid var(--accent); padding: 0.5rem 0.75rem; z-index: 100; text-decoration: none; border-radius: 3px; }
-.skip-link:focus { top: 0.5rem; }
-/* `clip-path: inset(50%)` replaces the deprecated `clip: rect(0 0 0 0)` because WebKit
-   still lets a `clip`-hidden element with `white-space: nowrap` contribute its full
-   unwrapped width to ancestor intrinsic-size calculations, which on the home page makes
-   the version-chart's sr-only data table push the layout wider than the viewport. The
-   `inset(50%)` form collapses the box for layout-sizing purposes too. */
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); border: 0; }
-.site-header { display: flex; align-items: baseline; gap: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); margin-bottom: 2rem; flex-wrap: wrap; }
-.site-title { color: var(--accent); font-weight: 700; font-size: 1.25rem; text-decoration: none; }
-.site-header nav { display: flex; gap: 1.75rem; flex-grow: 1; flex-wrap: wrap; }
-.site-header a { color: var(--fg); text-decoration: none; padding: 0.25rem 0; white-space: nowrap; }
-.site-header a.router-link-active { color: var(--accent); border-bottom: 2px solid var(--accent); }
-.site-header .external { color: var(--muted); }
-footer .footer-external { color: var(--muted); text-decoration: none; }
-footer .footer-external:hover { color: var(--accent); }
-.footer-external { display: none; }
-@media (max-width: 640px) {
-  .site-header { gap: 0.75rem 1rem; }
-  .site-header nav { gap: 0.75rem 1.5rem; }
-  .header-external { display: none; }
-  .footer-external { display: inline; }
+body, h1, h2, p, ul { margin: 0; }
+body { line-height: 1.5; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--foreground); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+button, input { min-height: 44px; }
+input { font-size: 1rem; }
+svg { flex-shrink: 0; }
+.shell { width: min(74rem, 92%); margin: auto; min-height: 100svh; display: flex; flex-direction: column; }
+.skip { position: absolute; top: .5rem; padding: .5rem; background: var(--background); }
+.skip:not(:focus) { clip-path: inset(50%); }
+header, footer, header a, footer a { display: flex; align-items: center; gap: .5rem; }
+header, footer { font-size: .875rem; gap: 1.5rem; }
+header { min-height: 5rem; border-bottom: 1px solid var(--border); }
+header a, footer a { min-height: 44px; }
+.brand { margin-right: auto; font-size: 1.25rem; letter-spacing: -.05em; font-weight: 670; }
+.template, footer { color: var(--ui-text-toned); }
+.template:hover, footer a:hover { text-decoration: underline; text-underline-offset: .25em; }
+main { flex: 1; }
+.masthead { position: relative; padding-block: 3.5rem 2.75rem; }
+.masthead h1 { font-size: clamp(2.1rem, 5vw, 3.65rem); line-height: 1.1; letter-spacing: -.062em; font-weight: 620; }
+.masthead p { margin-top: .75rem; color: var(--ui-text-toned); text-wrap: pretty; }
+.masthead svg { position: absolute; width: min(32%, 20rem); right: 0; bottom: 2.75rem; color: #ef4b1b; }
+footer { margin-top: 4rem; border-top: 1px solid var(--border); padding-block: 1rem; justify-content: space-between; }
+footer strong { font-weight: 550; color: var(--foreground); }
+@media (max-width: 42rem) {
+  header { gap: .75rem; min-height: 4.5rem; }
+  .template svg, .masthead svg { display: none; }
+  .masthead { padding-block: 2.25rem 1.75rem; }
+  .brand { font-size: 1.125rem; gap: .375rem; }
+  .brand img { width: 23px; height: auto; }
+  footer { margin-top: 2rem; font-size: .8125rem; }
 }
-main { flex-grow: 1; }
-main:focus { outline: none; }
-footer { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
-footer .credit a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 2px; }
-footer .credit a:hover { color: var(--accent); text-decoration-color: var(--accent); }
-a { color: var(--link); }
-h1, h2, h3 { font-weight: 600; }
-h1 { font-size: 1.5rem; margin: 0 0 1.5rem; }
-h2 { font-size: 1.1rem; margin: 2rem 0 0.75rem; color: var(--fg); }
-.tag { display: inline-block; padding: 0.1rem 0.4rem; background: var(--accent-dim); color: var(--accent); border-radius: 3px; font-size: 0.8rem; }
-.muted { color: var(--muted); }
-
-:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
-.page-enter-active, .page-leave-active { transition: opacity 0.15s ease; }
-.page-enter-from, .page-leave-to { opacity: 0; }
-@media (prefers-reduced-motion: reduce) {
-  .page-enter-active, .page-leave-active { transition: none; }
+@media (max-width: 23rem) {
+  .template { font-size: 0; gap: 0; width: 44px; justify-content: center; }
+  .template svg { display: block; }
 }
 </style>
