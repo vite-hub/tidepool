@@ -27,5 +27,5 @@ test('the title is decoded only for attributed pages', async () => {
   globalThis.fetch = async () => new Response('<title>Fish &amp; Chips &mdash; Home</title>', {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Built-With': 'ViteHub' },
   })
-  assert.deepEqual(await readDeclaration('example.com'), { title: 'Fish & Chips — Home' })
+  assert.deepEqual(await readDeclaration('example.com'), { title: 'Fish & Chips — Home', githubRepo: null })
 })

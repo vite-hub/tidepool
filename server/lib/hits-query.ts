@@ -34,13 +34,14 @@ export async function queryHits({ page, sort, q }: { page: number, sort: 'latest
     db.one<{ total: number }>(`SELECT count(*)::int AS total FROM fyi_projects WHERE ${where}`, [q]),
     db.query<{
       domain: string
+      github_repo: string | null
       submitted_at: number
       title: string | null
       screenshot_key: string | null
       alt_text: string | null
       site_category: string | null
     }>(`
-      SELECT domain, submitted_at::float8, title, screenshot_key, alt_text, site_category
+      SELECT domain, github_repo, submitted_at::float8, title, screenshot_key, alt_text, site_category
       FROM fyi_projects WHERE ${where}
       ORDER BY submitted_at ${order}, domain ASC
       LIMIT $2 OFFSET $3
@@ -52,6 +53,7 @@ export async function queryHits({ page, sort, q }: { page: number, sort: 'latest
     sort, order: order.toLowerCase(),
     hits: rows.map(row => ({
       domain: row.domain,
+      githubRepo: row.github_repo,
       scannedAt: row.submitted_at,
       title: row.title,
       siteCategory: row.site_category,

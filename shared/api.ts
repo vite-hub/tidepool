@@ -18,6 +18,7 @@ export interface ImageSources {
 
 export interface HitRow {
   domain: string
+  githubRepo: string | null
   scannedAt: number
   title: string | null
   image: ImageSources

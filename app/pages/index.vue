@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, ArrowUpRight, ChevronLeft, ChevronRight, Search } from '@lucide/vue'
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, ArrowUpRight, ChevronLeft, ChevronRight, CodeXml, Search } from '@lucide/vue'
 import { Button } from '@ui-sdk/vue/button'
 import { Input } from '@ui-sdk/vue/input'
 import { RelativeTime, RollNumber } from '@vite-hub/ui'
@@ -69,6 +69,16 @@ function toggleSort() {
               <RelativeTime :at="site.scannedAt" format="short" plain />
             </div>
           </a>
+          <a
+            v-if="site.githubRepo"
+            class="source"
+            :href="`https://github.com/${site.githubRepo}`"
+            :aria-label="`View ${site.githubRepo} on GitHub`"
+            rel="ugc noreferrer"
+            target="_blank"
+          >
+            <CodeXml :size="15" /> GitHub
+          </a>
         </li>
       </ul>
       <nav v-if="data.pageCount > 1" aria-label="Gallery pages">
@@ -104,10 +114,14 @@ h2 > span { font-size: .8125rem; color: var(--ui-text-toned); background: var(--
 .sort { min-width: 8.5rem; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.25rem 1.375rem; list-style: none; padding: 0; }
 [data-slot="skeleton"] { aspect-ratio: 8 / 5; border-radius: .75rem; }
+.grid li { position: relative; }
+.source { display: flex; align-items: center; gap: .25rem; position: absolute; right: 0; bottom: 1.375rem; min-height: 1.75rem; font-size: .8125rem; color: var(--ui-text-toned); }
+.source:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: .2em; }
+.site:has(+ .source) .caption { padding-right: 5rem; }
 .site { display: block; border-radius: .75rem; }
 .caption { margin-top: .75rem; }
 .caption strong { font-weight: 580; letter-spacing: -.025em; }
-.caption svg { margin-left: auto; color: var(--ui-text-toned); }
+.caption svg { color: var(--ui-text-toned); }
 .site:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 .meta { justify-content: space-between; font-size: .875rem; margin-top: .125rem; color: var(--ui-text-toned); }
 .caption strong, .meta span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

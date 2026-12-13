@@ -24,9 +24,9 @@ export async function reviewProject(submission: Submission, publish = publishSub
   const status = !declaration ? 'rejected' : config.visionEnabled ? 'preview' : 'listed'
   const updated = await db.transaction(async (tx) => {
     const row = await tx.one(`
-      UPDATE fyi_projects SET status = $3, title = $4, screenshot_key = NULL, site_category = NULL, alt_text = NULL
+      UPDATE fyi_projects SET status = $3, title = $4, github_repo = $5, screenshot_key = NULL, site_category = NULL, alt_text = NULL
       WHERE domain = $1 AND submitted_at = $2 AND status = 'pending' RETURNING domain
-    `, [domain, submittedAt, status, status === 'preview' ? declaration?.title : null])
+    `, [domain, submittedAt, status, status === 'preview' ? declaration?.title : null, declaration?.githubRepo ?? null])
     if (row && status === 'preview') await publish('preview', submission, tx.queueTransaction)
     return row
   })

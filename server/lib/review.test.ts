@@ -119,3 +119,27 @@ test('a failed dispatch rolls the submission and its budget back together', asyn
   assert.equal(await db.one('SELECT 1 FROM fyi_projects'), undefined)
   assert.equal(await db.one('SELECT 1 FROM budgets'), undefined)
 })
+
+test('only a public repository linking back to the submitted site gets a GitHub link', async () => {
+  for (const [domain, repository, expected] of [
+    ['docs.example.com', { private: false, homepage: 'https://docs.example.com/' }, 'org/project'],
+    ['other.example.com', { private: false, homepage: 'https://docs.example.com/' }, null],
+    ['private.example.com', { private: true, homepage: 'https://private.example.com/' }, null],
+    ['missing.example.com', null, null],
+  ] as const) {
+    globalThis.fetch = async (input) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (url === 'https://api.github.com/repos/org/project')
+        return repository ? Response.json(repository) : new Response(null, { status: 404 })
+      return new Response('<a href="https://github.com/org/project">GitHub</a>', {
+        headers: { 'Built-With': 'ViteHub', 'Content-Type': 'text/html' },
+      })
+    }
+    const index = hub.jobs.length
+    await queueProject(domain, 'form')
+    await reviewProject(job(index))
+    await previewProject(job(index + 1))
+    const { hits } = await queryHits({ ...page, q: domain })
+    assert.equal(hits[0]?.githubRepo, expected)
+  }
+})

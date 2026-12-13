@@ -12,6 +12,8 @@ A searchable gallery of sites built with [ViteHub](https://vitehub.dev). Share a
 2. Share a public Bluesky post such as `Built with ViteHub! https://example.com` or `https://example.com #BuiltWithViteHub`. Include one project per post. You can also use **Add site** for a domain you own.
 3. Search the gallery by domain or title after review. If your homepage redirects, share its final hostname, including `www` when needed.
 
+To show a GitHub link, link directly to the repository from your homepage and set the repository’s **Website** field to your site’s HTTPS URL. During review, the gallery checks the first repository link against GitHub’s public API. If it can’t verify the link, the site can still appear.
+
 ## Run locally
 
 Use Node 24, Corepack and PostgreSQL. Skip the Docker command if you have a database and set `DATABASE_URL` in `.env` instead.
