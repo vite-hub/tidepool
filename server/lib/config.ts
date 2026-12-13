@@ -8,7 +8,6 @@ export const config = {
   get firehoseFlushMs() { return env().firehoseFlushMs },
   get firehoseEnabled() { return env().firehoseEnabled },
   get rescanAfterMs() { return env().rescanAfterMs },
-  get verbose() { return env().verbose },
   get maxDetectsPerHour() { return env().maxDetectsPerHour },
   get maxFirehoseDetectsPerHour() { return env().maxFirehoseDetectsPerHour },
   get maxVisionPerDay() { return env().maxVisionPerDay },

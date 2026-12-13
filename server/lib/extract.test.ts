@@ -26,7 +26,7 @@ test('falls back to URL regex when no facets', () => {
   assert.deepEqual(urls.sort(), ['http://foo.bar/baz', 'https://nuxt.com'])
 })
 
-test('prefers facets over regex when both present', () => {
+test('keeps plain links alongside facets when both are present', () => {
   const urls = extractUrls({
     text: 'see https://noise.example',
     facets: [
@@ -35,7 +35,7 @@ test('prefers facets over regex when both present', () => {
       },
     ],
   })
-  assert.deepEqual(urls, ['https://real.example'])
+  assert.deepEqual(urls, ['https://real.example', 'https://noise.example'])
 })
 
 test('returns empty for undefined record', () => {

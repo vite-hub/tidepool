@@ -36,21 +36,24 @@ export function extractUrls(record: PostRecord | undefined): string[] {
   const externalUri = record.embed?.external?.uri
   if (externalUri) urls.add(externalUri)
 
-  if (record.text && urls.size === 0) {
-    const matches = record.text.match(URL_RE)
-    if (matches) for (const m of matches) urls.add(m)
-  }
+  for (const url of record.text?.match(URL_RE) ?? []) urls.add(url)
 
   return [...urls]
 }
 
-/** One shared project per tagged post. Ignore link roundups and unrelated traffic. */
+const TAG = /(?:^|\s)#BuiltWithViteHub(?=$|[\s.,!])/iu
+// Only accept affirmative clauses, so questions and "not built with" are ignored.
+const DECLARATION = /(?:^|[.,!:;\n–—])\s*(?:(?:i|we)\s+)?(?:built|made)(?:\s+this)?\s+with\s+vitehub(?=$|[\s.,!:])/iu
+
+/** One shared project per announcement. Ignore link roundups and unrelated traffic. */
 export function announcedProjects(events: readonly { commit: { operation: string, record?: unknown } }[]): Set<string> {
   const projects = new Set<string>()
   for (const { commit } of events) {
     if (commit.operation !== 'create') continue
     const post = v.safeParse(PostRecordSchema, commit.record)
-    if (!post.success || !/(?:^|\s)#BuiltWithViteHub(?=$|[\s.,!?])/iu.test(post.output.text ?? '')) continue
+    if (!post.success || !post.output.text) continue
+    const text = post.output.text.replace(URL_RE, ' ').trim()
+    if (!TAG.test(text) && !DECLARATION.test(text)) continue
     const domains = domainsFromUrls(extractUrls(post.output))
     if (domains.size === 1) for (const domain of domains) projects.add(domain)
   }

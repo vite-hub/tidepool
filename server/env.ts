@@ -22,9 +22,7 @@ export default defineEnv({
     firehoseEnabled: env.boolean({ default: true, source: env.source('FIREHOSE_ENABLED') }),
     /** How long a firehose batch waits for more posts before it is stored. */
     firehoseFlushMs: env.number({ default: 2000, source: env.source('FIREHOSE_FLUSH_MS') }),
-    verbose: env.boolean({ default: false, source: env.source('VERBOSE') }),
     /** Public base URL of the gallery, included in the review user agent. */
     publicUrl: env({ default: 'http://localhost:3000', source: env.source('PUBLIC_URL') }),
-    blobPublicUrl: env({ optional: true, source: env.source('BLOB_PUBLIC_URL') }),
   },
 })
