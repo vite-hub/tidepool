@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     # One replica: the firehose Daemon holds a Lease, and a second process only waits.
     environment:
-      DATABASE_URL: postgres://tidepool:tidepool@db:5432/tidepool
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-postgres://fyi:fyi@db:5432/fyi}
       # Signs Blob URLs and other ViteHub tokens.
       VITEHUB_SECRET: ${VITEHUB_SECRET:?set VITEHUB_SECRET}
       VITEHUB_CONSOLE_KEY_CI: ${VITEHUB_CONSOLE_KEY_CI:-}
@@ -56,14 +56,14 @@ services:
   db:
     image: postgres:17
     environment:
-      POSTGRES_USER: tidepool
-      POSTGRES_PASSWORD: tidepool
-      POSTGRES_DB: tidepool
+      POSTGRES_USER: ${POSTGRES_USER:-fyi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fyi}
+      POSTGRES_DB: ${POSTGRES_DB:-fyi}
     volumes:
       - db:/var/lib/postgresql/data
     networks: [data]
     healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'tidepool']
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
       retries: 10
 networks:

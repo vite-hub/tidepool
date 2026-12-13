@@ -1,10 +1,15 @@
 # vitehub.fyi
 
-A searchable gallery of sites built with [ViteHub](https://vitehub.dev). Share a site on Bluesky or submit it through **Add site**. The gallery checks the site's public attribution before listing it.
+**A gallery of sites built with [ViteHub](https://vitehub.dev).** Share your site on Bluesky or submit it through **Add site**. The gallery checks the site's public attribution, takes a moderated screenshot, and lists it.
 
-![Gallery with example projects and locally seeded previews](.github/assets/dashboard.jpg)
+<a href="https://fyi.vitehub.dev">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/gallery-dark.jpg">
+    <img alt="The vitehub.fyi gallery: a Built with ViteHub heading, a sunset illustration, and screenshots of community sites" src=".github/assets/gallery-light.jpg">
+  </picture>
+</a>
 
-[Use this template](https://github.com/vite-hub/vitehub-fyi/generate) · [Deploy your gallery](docs/deploy.md) · [Review and moderation](docs/safety.md)
+[Open the gallery](https://fyi.vitehub.dev) · [Use this template](https://github.com/vite-hub/vitehub-fyi/generate) · [Deploy your gallery](docs/deploy.md) · [Review and moderation](docs/safety.md)
 
 ## Share a site
 
@@ -22,7 +27,7 @@ Use Node 24, Corepack and PostgreSQL. Skip the Docker command if you have a data
 corepack enable
 cp .env.example .env
 docker run -d --name fyi-pg -p 127.0.0.1:54329:5432 \
-  -e POSTGRES_USER=tidepool -e POSTGRES_PASSWORD=tidepool -e POSTGRES_DB=tidepool postgres:17
+  -e POSTGRES_USER=fyi -e POSTGRES_PASSWORD=fyi -e POSTGRES_DB=fyi postgres:17
 pnpm install --frozen-lockfile
 pnpm db:migrate
 pnpm dev
@@ -37,6 +42,8 @@ Open [localhost:3000](http://localhost:3000). A fresh database starts empty. The
 - [Review](server/lib/review.ts) checks public attribution and optionally queues a moderated [Browser preview](server/browsers/capture.ts). [The read API](server/api/hits.get.ts) serves listed projects in pages of 24. [The gallery](app/pages/index.vue) uses ViteHub UI and Kit.
 - Run `pnpm test`, `pnpm test:types`, `pnpm check:doctor` and `pnpm build`. The tests use in-memory Postgres and fixture posts. The Node browser tests need Chromium.
 
-This project started as Tidepool, a port of Daniel Roe’s [nuxt.fyi](https://github.com/danielroe/nuxt.fyi). Released under the [MIT License](LICENSE).
+## Credits
+
+vitehub.fyi started as Tidepool, a port of Daniel Roe’s [nuxt.fyi](https://github.com/danielroe/nuxt.fyi) to ViteHub. [docs/history.md](docs/history.md) shows how the port compared to nuxt.fyi. Released under the [MIT License](LICENSE).
 
 The original Tidepool demos were hosted on [Cloudflare Workers](https://tidepool.vitehub.dev), [Vercel](https://tidepool-rouge.vercel.app), and [Docker](https://tidepool.onmax.me). For current gallery deployment instructions, see [the deployment guide](docs/deploy.md).
