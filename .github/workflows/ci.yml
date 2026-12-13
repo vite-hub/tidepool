@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -23,7 +23,13 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      - name: Install Chromium for capture tests
+        run: pnpm exec playwright-core install --with-deps --no-shell chromium
+      - name: Run tests
+        run: |
+          export BROWSER_EXECUTABLE_PATH="$(node -p 'require("playwright-core").chromium.executablePath()')"
+          test -x "$BROWSER_EXECUTABLE_PATH"
+          pnpm test
       # `nuxt typecheck` runs `nuxt prepare` first, which writes the types.
       - run: pnpm test:types
       - run: pnpm check:doctor
