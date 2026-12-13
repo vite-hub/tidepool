@@ -16,7 +16,7 @@ const message = computed(() => errors.value.url ?? (error.value?.issues.length ?
     <template v-if="sent && !busy">
       <DialogDescription role="status">
         <strong>{{ data?.domain }}</strong>
-        {{ data?.status === 'recently-scanned' ? 'was checked recently.' : 'will appear here once its attribution and preview are approved.' }}
+        {{ data?.status === 'recently-scanned' ? 'was checked recently.' : 'will appear here once it passes review.' }}
       </DialogDescription>
       <DialogClose data-variant="solid"><Check :size="16" /> Done</DialogClose>
     </template>

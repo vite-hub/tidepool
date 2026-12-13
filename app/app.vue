@@ -55,7 +55,7 @@ import { Dialog, DialogBackdrop, DialogContent, DialogTrigger } from '@ui-sdk/vu
 @import '@fontsource-variable/geist/index.css';
 @import '@vite-hub/kit/styles/tokens.css';
 @import '@vite-hub/kit/styles/default.css' layer(kit);
-@import '@vite-hub/ui/styles.css';
+@import '@vite-hub/ui/styles/core.css';
 
 * { box-sizing: border-box; }
 body, h1, h2, p, ul { margin: 0; }

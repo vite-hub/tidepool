@@ -15,9 +15,10 @@ test('the hits page is a whole number from 1 to the cap', () => {
 })
 
 test('only a canonical hits query may be cached', () => {
-  const parsed = { page: '1', sort: 'latest' }
+  const parsed = { page: '1', sort: 'latest', q: '' }
   assert.equal(isCanonicalHitsQuery({ page: '1', sort: 'latest' }, parsed), true)
   assert.equal(isCanonicalHitsQuery({}, parsed), true)
+  assert.equal(isCanonicalHitsQuery({ q: '' }, parsed), true)
   assert.equal(isCanonicalHitsQuery({ version: 'invented' }, parsed), false)
   assert.equal(isCanonicalHitsQuery({ page: '01' }, parsed), false)
   assert.equal(isCanonicalHitsQuery({ q: 'nuxt' }, parsed), false)

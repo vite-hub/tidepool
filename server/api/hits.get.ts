@@ -12,7 +12,7 @@ export default defineEventHandler((event) => {
   const page = parseHitsPage(raw.page)
   const sort = raw.sort === 'oldest' ? 'oldest' : 'latest'
   const q = sanitizeSearchTerm(raw.q)
-  const cacheable = isCanonicalHitsQuery(raw, { page: String(page), sort })
+  const cacheable = isCanonicalHitsQuery(raw, { page: String(page), sort, q: '' })
   event.res.headers.set('cache-control', cacheable ? CDN_CACHE : 'no-store')
   return cacheable ? cachedHits({ page, sort, q }) : queryHits({ page, sort, q })
 })

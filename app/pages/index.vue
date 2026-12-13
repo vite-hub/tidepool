@@ -133,7 +133,7 @@ nav a:hover, .notice a { text-decoration: underline; text-underline-offset: .25e
   transform: translate(-45%, 12%) rotate(-12deg);
 }
 .stack i:nth-child(2) { background: #fee390; transform: translate(45%, 12%) rotate(12deg); }
-.stack i:last-child { background: var(--background) url('/favicon.svg') center / 30% no-repeat; transform: none; }
+.stack i:last-child { background: var(--background) url('/favicon.svg') center / 30% no-repeat; transform: translateY(-10%); }
 @media (max-width: 58rem) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
